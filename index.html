@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WebStudio Desktop Editor Pro</title>
+    
+    <!-- CDNs -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/eclipse.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/hint/show-hint.min.css">
+    <!-- Search Addons for Find/Replace -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/dialog/dialog.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/search/matchesonscrollbar.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
+    
+    <!-- Addons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/selection/active-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/search/search.min.js"></script>
+
+    <!-- JSZip -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        :root {
+            /* Dark Theme (Default) */
+            --bg-main: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --bg-panel: #1e1e1e;
+            --bg-header: #3c3c3c;
+            --border-color: #444;
+            --text-main: #cccccc;
+            --text-accent: #ffffff;
+            --accent-color: #007acc;
+            --danger-color: #ce9178;
+            --folder-color: #dcb67a;
+            --html-color: #e34c26;
+            --css-color: #563d7c;
+            --js-color: #f1e05a;
+            --asset-color: #4ec9b0;
+            
+            --editor-font: 'Consolas', 'Monaco', 'Courier New', monospace;
+            --ui-font: 'Segoe UI', system-ui, sans-serif;
+            --font-size-ui: 13px;
+            --font-size-editor: 14px;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #ffffff;
+            --bg-sidebar: #f3f3f3;
+            --bg-activity: #e0e0e0;
+            --bg-panel: #ffffff;
+            --bg-header: #dddddd;
+            --border-color: #cccccc;
+            --text-main: #333333;
+            --text-accent: #000000;
+            --accent-color: #007acc;
+        }
+
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        body, html {
+            margin: 0; padding: 0;
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            font-family: var(--ui-font);
+            font-size: var(--font-size-ui);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        #app-container { display: flex; flex-direction: column; height: 100vh; }
+
+        /* MENU BAR */
+        #menubar {
+            height: 30px;
+            background-color: var(--bg-header);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            z-index: 200;
+        }
+        .app-title { font-weight: bold; margin-right: 20px; color: var(--text-accent); display: flex; align-items: center; gap: 5px; }
+        .menu-item { padding: 5px 10px; cursor: pointer; border-radius: 3px; }
+        .menu-item:hover { background-color: rgba(255,255,255,0.1); }
+        .toolbar-right { margin-left: auto; display: flex; gap: 10px; }
+        .icon-btn { cursor: pointer; padding: 4px 8px; border-radius: 3px; }
+        .icon-btn:hover { background-color: rgba(255,255,255,0.2); }
+
+        /* WORKSPACE */
+        #workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+        /* SIDEBAR */
+        #sidebar-container { position: relative; display: flex; height: 100%; z-index: 100; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        #sidebar { width: 250px; background-color: var(--bg-sidebar); display: flex; flex-direction: column; border-right: 1px solid var(--border-color); flex-shrink: 0; height: 100%; }
+        
+        .sidebar-autohide #sidebar { position: absolute; left: -250px; height: 100%; box-shadow: 5px 0 15px rgba(0,0,0,0.5); transition: left 0.3s ease; }
+        .sidebar-autohide.active #sidebar { left: 0; }
+        #sidebar-trigger { position: absolute; top: 0; bottom: 0; left: 0; width: 15px; z-index: 200; background: transparent; cursor: pointer; display: none; }
+        .sidebar-autohide #sidebar-trigger { display: block; }
+
+        .sidebar-header { padding: 10px; font-weight: bold; text-transform: uppercase; font-size: 11px; display: flex; justify-content: space-between; background-color: var(--bg-sidebar); }
+        .sidebar-actions i { cursor: pointer; margin-left: 8px; }
+        .sidebar-actions i:hover { color: var(--text-accent); }
+        
+        #file-tree { flex: 1; overflow-y: auto; padding: 5px 0; touch-action: pan-y; }
+        .tree-item { padding: 4px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background 0.1s; }
+        .tree-item:hover { background-color: rgba(255,255,255,0.05); }
+        .tree-item.active { background-color: rgba(0, 122, 204, 0.4); color: var(--text-accent); }
+        .tree-item-content { display: flex; align-items: center; gap: 6px; flex: 1; overflow: hidden; }
+        
+        .file-badge { font-size: 9px; padding: 1px 4px; border-radius: 2px; margin-left: auto; opacity: 0.7; background: rgba(255,255,255,0.1); }
+        .hide-badges .file-badge { display: none; }
+
+        /* RESIZERS */
+        .resizer { width: 4px; background-color: var(--bg-main); cursor: col-resize; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); z-index: 10; }
+        .resizer-v { height: 4px; width: 100%; cursor: row-resize; }
+
+        /* EDITOR */
+        #editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 200px; background-color: var(--bg-main); z-index: 1; }
+        #tabs-bar { height: 35px; background-color: var(--bg-sidebar); display: flex; overflow-x: auto; border-bottom: 1px solid var(--border-color); }
+        .tab { padding: 0 10px; min-width: 120px; max-width: 200px; display: flex; align-items: center; justify-content: space-between; background-color: var(--bg-activity); border-right: 1px solid var(--border-color); cursor: pointer; color: #888; }
+        .tab.active { background-color: var(--bg-main); color: var(--text-accent); border-top: 2px solid var(--accent-color); }
+        .tab-close { margin-left: 8px; font-size: 11px; border-radius: 50%; padding: 2px; }
+        .tab-close:hover { background-color: #555; color: white; }
+        #code-area { flex: 1; position: relative; overflow: hidden; }
+        .CodeMirror { height: 100% !important; font-family: var(--editor-font); font-size: var(--font-size-editor); line-height: 1.5; }
+        
+        /* FIX FOR TEXT SELECTION */
+        .CodeMirror-selected { background: #007acc !important; }
+        .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: #007acc; color: white; }
+
+        #binary-preview { display:none; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#888; }
+        #binary-preview i { font-size: 48px; margin-bottom: 20px; }
+
+        /* PREVIEW */
+        #preview-pane { width: 40%; display: flex; flex-direction: column; border-left: 1px solid var(--border-color); background-color: white; z-index: 1; }
+        #preview-toolbar { height: 30px; background-color: #f0f0f0; border-bottom: 1px solid #ccc; display: flex; align-items: center; padding: 0 10px; color: #333; justify-content: space-between; }
+        #preview-frame { flex: 1; width: 100%; border: none; background-color: white; }
+        
+        #fullscreen-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: white; z-index: 9000; display: none; flex-direction: column; }
+        
+        #fs-close-btn { 
+            position: absolute; 
+            top: 15px; 
+            right: 15px; 
+            background: rgba(0,0,0,0.6); 
+            color: white; 
+            border: none; 
+            border-radius: 50%; 
+            width: 36px; 
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2); 
+            z-index: 9001;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        #fs-close-btn:hover { background: #ff4d4d; transform: rotate(90deg); }
+
+        /* CONSOLE */
+        #console-pane { height: 150px; background-color: #111; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; color: #ddd; font-family: monospace; }
+        #console-header { padding: 5px 10px; background-color: #222; border-bottom: 1px solid #333; font-size: 11px; display: flex; justify-content: space-between; }
+        #console-output { flex: 1; overflow-y: auto; padding: 5px; font-size: 12px; }
+        .log-entry { border-bottom: 1px solid #222; padding: 2px 0; word-wrap: break-word; }
+        .log-error { color: #ff6b68; font-weight: bold; }
+        .log-warn { color: #f1e05a; }
+        .log-info { color: #9cdcfe; }
+
+        /* STATUS BAR */
+        #statusbar { height: 22px; background-color: var(--accent-color); color: white; display: flex; align-items: center; padding: 0 10px; font-size: 11px; justify-content: space-between; flex-shrink: 0; z-index: 200; }
+        .status-segment { margin-left: 15px; }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 10000; }
+        .modal { background: var(--bg-sidebar); border: 1px solid var(--border-color); width: 400px; max-width: 90%; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border-radius: 4px; display: flex; flex-direction: column; }
+        .modal-header { padding: 10px 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between;}
+        .modal-body { padding: 15px; overflow-y: auto; max-height: 400px; }
+        .modal-footer { padding: 10px 15px; border-top: 1px solid var(--border-color); text-align: right; display: flex; justify-content: flex-end; gap: 10px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--text-main); }
+        .form-control { width: 100%; padding: 8px; background: var(--bg-main); border: 1px solid var(--border-color); color: var(--text-main); font-family: inherit; }
+        textarea.form-control { resize: vertical; min-height: 60px; }
+
+        .btn { padding: 8px 16px; cursor: pointer; border: none; border-radius: 3px; font-size: 12px; font-weight: 500; }
+        .btn-primary { background: var(--accent-color); color: white; }
+        .btn-primary:hover { background: #0063a5; }
+        .btn-secondary { background: #444; color: white; }
+        .btn-secondary:hover { background: #555; }
+        .btn-danger { background: var(--danger-color); color: white; }
+        .btn-danger:hover { background: #b07058; }
+
+        /* TOAST */
+        #toast-container { position: fixed; bottom: 30px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--bg-activity); color: var(--text-main); padding: 10px 15px; border-left: 4px solid var(--accent-color); box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 2px; min-width: 250px; animation: slideIn 0.3s ease; display: flex; justify-content: space-between; align-items: center; }
+        .toast-undo { color: var(--accent-color); cursor: pointer; font-weight: bold; margin-left: 10px; text-transform: uppercase; font-size: 10px;}
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* CTX MENU */
+        .context-menu { position: absolute; background: var(--bg-sidebar); border: 1px solid var(--border-color); box-shadow: 2px 2px 10px rgba(0,0,0,0.3); z-index: 9999; width: 180px; padding: 4px 0; }
+        .context-item { padding: 10px 15px; cursor: pointer; display: flex; justify-content: space-between; font-size: 13px; }
+        .context-item:hover { background: var(--accent-color); color: white; }
+        .context-sep { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .d-none { display: none !important; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #666; }
+
+        /* SUCCESS OVERLAY FOR EXPORT */
+        #success-overlay {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: #4ec9b0;
+            padding: 25px 35px;
+            border-radius: 12px;
+            z-index: 11000;
+            text-align: center;
+            font-size: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        /* NEW SEARCH HIGHLIGHT STYLE */
+        .search-highlight-red {
+            background-color: rgba(255, 0, 0, 0.6) !important;
+            border-bottom: 2px solid red;
+            color: white !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- Hidden Inputs for Imports -->
+        <input type="file" id="import-files-input" multiple style="display:none" onchange="processFileImport(this)">
+        <input type="file" id="import-folder-input" webkitdirectory style="display:none" onchange="processFileImport(this)">
+
+        <!-- Menu Bar -->
+        <div id="menubar">
+            <div class="app-title"><i class="fa-solid fa-code"></i> WebStudio <span style="font-size:10px; opacity:0.6; margin-left:5px">PRO</span></div>
+            <div class="menu-item" onclick="createNewFilePrompt()">File</div>
+            <div class="menu-item" onclick="openFindReplace()">Edit</div>
+            <div class="menu-item" onclick="toggleMenu('view')">View</div>
+            <div class="menu-item" onclick="runPreview()">Run</div>
+            <div class="menu-item" onclick="openSettings()">Settings</div>
+            
+            <div class="toolbar-right">
+                <div class="icon-btn" onclick="saveCurrentFile()" title="Save (Ctrl+S)"><i class="fa-solid fa-save"></i></div>
+                <div class="icon-btn" onclick="openTemplateModal()" title="Templates"><i class="fa-solid fa-layer-group"></i></div>
+                <div class="icon-btn" onclick="openSettings()" title="Settings"><i class="fa-solid fa-cog"></i></div>
+            </div>
+        </div>
+
+        <!-- Workspace -->
+        <div id="workspace">
+            
+            <!-- Sidebar -->
+            <div id="sidebar-container">
+                <div id="sidebar-trigger"></div>
+                <div id="sidebar">
+                    <div class="sidebar-header">
+                        <span>Explorer</span>
+                        <div class="sidebar-actions">
+                            <i class="fa-solid fa-file-circle-plus" title="New File" onclick="createNewFilePrompt()"></i>
+                            <i class="fa-solid fa-folder-plus" title="New Folder" onclick="createNewFolderPrompt()"></i>
+                            <i class="fa-solid fa-upload" title="Import" onclick="openImportModal()"></i>
+                            <i class="fa-solid fa-download" title="Export Zip" onclick="exportProjectZip()"></i>
+                        </div>
+                    </div>
+                    <div id="file-tree" oncontextmenu="return false;">
+                        <!-- Tree items generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="resizer" id="resizer-1"></div>
+
+            <!-- Editor -->
+            <div id="editor-pane">
+                <div id="tabs-bar">
+                    <!-- Tabs generated by JS -->
+                </div>
+                <div id="code-area">
+                    <textarea id="codemirror-textarea"></textarea>
+                    <div id="binary-preview">
+                        <i class="fa-solid fa-file-binary"></i>
+                        <span>Binary File (Use Preview)</span>
+                    </div>
+                </div>
+                <!-- Console -->
+                <div class="resizer-v" id="resizer-console"></div>
+                <div id="console-pane">
+                    <div id="console-header">
+                        <span><i class="fa-solid fa-terminal"></i> Console & Errors</span>
+                        <div style="cursor:pointer" onclick="clearConsole()"><i class="fa-solid fa-ban"></i> Clear</div>
+                    </div>
+                    <div id="console-output"></div>
+                </div>
+            </div>
+
+            <div class="resizer" id="resizer-2"></div>
+
+            <!-- Preview -->
+            <div id="preview-pane">
+                <div id="preview-toolbar">
+                    <span style="font-size:11px; font-weight:bold;">LIVE PREVIEW</span>
+                    <div>
+                        <button class="icon-btn" style="color:black" title="Fullscreen" onclick="openFullscreenPreview()"><i class="fa-solid fa-expand"></i></button>
+                        <button class="icon-btn" style="color:black" onclick="setPreviewMode('desktop')"><i class="fa-solid fa-desktop"></i></button>
+                        <button class="icon-btn" style="color:black" onclick="setPreviewMode('mobile')"><i class="fa-solid fa-mobile-screen"></i></button>
+                        <button class="icon-btn" style="color:black" onclick="runPreview()"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                </div>
+                <iframe id="preview-frame"></iframe>
+            </div>
+
+        </div>
+
+        <!-- Status Bar -->
+        <div id="statusbar">
+            <div id="status-left"><i class="fa-solid fa-check-circle"></i> Ready</div>
+            <div id="status-right">
+                <span id="status-save">Saved</span>
+                <span class="status-segment">UTF-8</span>
+                <span class="status-segment">LF</span>
+                <span class="status-segment" id="status-pos">Ln 1, Col 1</span>
+                <span class="status-segment" id="status-mode">HTML</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FULLSCREEN OVERLAY -->
+    <div id="fullscreen-overlay">
+        <button id="fs-close-btn" onclick="closeFullscreenPreview()"><i class="fa-solid fa-xmark"></i></button>
+        <iframe id="fs-frame" style="width:100%; height:100%; border:none;"></iframe>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+    
+    <!-- SUCCESS INDICATOR (Hidden by default) -->
+    <div id="success-overlay"><i class="fa-solid fa-check"></i></div>
+
+    <!-- MODALS -->
+    
+    <!-- Find & Replace Modal -->
+    <div id="find-replace-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Find & Replace <i class="fa-solid fa-times" style="cursor:pointer" onclick="closeModal('find-replace-modal')"></i></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Find</label>
+                    <textarea class="form-control" id="fr-find-text" placeholder="Text to find..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Replace With</label>
+                    <textarea class="form-control" id="fr-replace-text" placeholder="Replacement text..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('find-replace-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="performSearch()">Search</button>
+                <button class="btn btn-primary" onclick="performReplace()">Replace</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="import-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Import Assets <i class="fa-solid fa-times" style="cursor:pointer" onclick="closeModal('import-modal')"></i></div>
+            <div class="modal-body">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <button class="btn btn-secondary" style="height:80px;" onclick="triggerImport('files')">
+                        <i class="fa-solid fa-file-circle-plus fa-2x"></i><br>Import Files
+                    </button>
+                    <button class="btn btn-secondary" style="height:80px;" onclick="triggerImport('folder')">
+                        <i class="fa-solid fa-folder-open fa-2x"></i><br>Import Folder
+                    </button>
+                </div>
+                <p style="margin-top:10px; font-size:12px; color:#888;">
+                    Supports: HTML, CSS, JS, Python, Images, etc. All files are saved.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('import-modal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Settings <i class="fa-solid fa-times" style="cursor:pointer" onclick="closeModal('settings-modal')"></i></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Theme</label>
+                    <select class="form-control" id="setting-theme" onchange="applySettings()">
+                        <option value="dark">Dark Mode</option>
+                        <option value="light">Light Mode</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Font Size (Editor)</label>
+                    <input type="number" class="form-control" id="setting-font-size" value="14" onchange="applySettings()">
+                </div>
+                <div class="form-group">
+                    <label>Zoom (UI)</label>
+                    <input type="range" min="0.8" max="1.5" step="0.1" value="1" style="width:100%" id="setting-zoom" onchange="applySettings()">
+                </div>
+                <div style="border-top:1px solid var(--border-color); margin:10px 0;"></div>
+                <div class="form-group">
+                    <label><input type="checkbox" id="setting-autosave" onchange="applySettings()"> Auto Save Files</label>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" id="setting-autohide" onchange="applySettings()"> Auto-Hide File Explorer</label>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" id="setting-hidebadges" onchange="applySettings()"> Hide File Type Badges</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeModal('settings-modal')">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input Modal -->
+    <div id="input-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header"><span id="input-title">Input</span> <i class="fa-solid fa-times" style="cursor:pointer" onclick="closeModal('input-modal')"></i></div>
+            <div class="modal-body">
+                <input type="text" class="form-control" id="input-value" onkeyup="if(event.key==='Enter') submitInput()">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('input-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="submitInput()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Confirm Action <i class="fa-solid fa-times" style="cursor:pointer" onclick="closeModal('confirm-modal')"></i></div>
+            <div class="modal-body">
+                <p id="confirm-msg">Are you sure?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirm-modal')">Cancel</button>
+                <button class="btn btn-danger" id="confirm-btn-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Templates Modal -->
+    <div id="template-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Choose Template</div>
+            <div class="modal-body">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <button class="btn btn-secondary" style="height:80px;" onclick="loadTemplate('basic')">
+                        <i class="fa-solid fa-file-code fa-2x"></i><br>Basic HTML
+                    </button>
+                    <button class="btn btn-secondary" style="height:80px;" onclick="loadTemplate('bootstrap')">
+                        <i class="fa-brands fa-bootstrap fa-2x"></i><br>Bootstrap
+                    </button>
+                    <button class="btn btn-secondary" style="height:80px;" onclick="loadTemplate('jsapp')">
+                        <i class="fa-brands fa-js fa-2x"></i><br>JS App
+                    </button>
+                    <button class="btn btn-secondary" style="height:80px;" onclick="loadTemplate('portfolio')">
+                        <i class="fa-solid fa-user fa-2x"></i><br>Portfolio
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('template-modal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="ctx-menu" class="context-menu d-none">
+        <div class="context-item" onclick="ctxAction('newfile')"><span>New File</span> <i class="fa-solid fa-plus"></i></div>
+        <div class="context-item" onclick="ctxAction('newfolder')"><span>New Folder</span> <i class="fa-solid fa-folder-plus"></i></div>
+        <div class="context-sep"></div>
+        <div class="context-item" onclick="ctxAction('rename')"><span>Rename</span> <i class="fa-solid fa-pen"></i></div>
+        <div class="context-item" onclick="ctxAction('duplicate')"><span>Duplicate</span> <i class="fa-solid fa-copy"></i></div>
+        <!-- NEW DOWNLOAD OPTION ADDED HERE -->
+        <div class="context-item" onclick="ctxAction('download')"><span>Download</span> <i class="fa-solid fa-download"></i></div>
+        <div class="context-sep"></div>
+        <div class="context-item" onclick="ctxAction('delete')" style="color:#ff6b68"><span>Delete</span> <i class="fa-solid fa-trash"></i></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // INDEXED DB HELPER (Storage Engine)
+        // ==========================================
+        const DB_NAME = "WebStudioDB";
+        const STORE_FILES = "files";
+        const STORE_CONFIG = "config";
+        
+        const dbPromise = new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 2);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(STORE_FILES)) db.createObjectStore(STORE_FILES, { keyPath: "id" });
+                if (!db.objectStoreNames.contains(STORE_CONFIG)) db.createObjectStore(STORE_CONFIG);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+
+        async function dbSaveFile(fileObj) {
+            const db = await dbPromise;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, "readwrite");
+                tx.objectStore(STORE_FILES).put(fileObj);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbDeleteFile(id) {
+            const db = await dbPromise;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, "readwrite");
+                tx.objectStore(STORE_FILES).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbLoadAllFiles() {
+            const db = await dbPromise;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_FILES, "readonly");
+                const req = tx.objectStore(STORE_FILES).getAll();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbSaveConfig(key, val) {
+            const db = await dbPromise;
+            const tx = db.transaction(STORE_CONFIG, "readwrite");
+            tx.objectStore(STORE_CONFIG).put(val, key);
+        }
+
+        async function dbLoadConfig(key) {
+            const db = await dbPromise;
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_CONFIG, "readonly");
+                const req = tx.objectStore(STORE_CONFIG).get(key);
+                req.onsuccess = () => resolve(req.result);
+            });
+        }
+
+        // ==========================================
+        // STATE MANAGEMENT
+        // ==========================================
+        let editor;
+        let fileSystem = {}; 
+        let openTabs = [];
+        let currentFileId = null;
+        let trashBin = null; 
+        let settings = {
+            theme: 'dark',
+            fontSize: 14,
+            zoom: 1,
+            autoSave: true,
+            autoHideSidebar: false,
+            hideBadges: false
+        };
+        let ctxTargetId = null;
+        let ctxParentId = 'root'; 
+        let inputCallback = null;
+        let confirmCallback = null;
+        let activeObjectUrls = []; 
+        let activeSearchMarks = []; // To keep track of highlighted search text
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.onload = async function() {
+            // Init Editor with Better Mobile Support
+            editor = CodeMirror.fromTextArea(document.getElementById("codemirror-textarea"), {
+                lineNumbers: true,
+                mode: "htmlmixed",
+                theme: "dracula",
+                autoCloseBrackets: true,
+                matchBrackets: true,
+                styleActiveLine: true,
+                tabSize: 2,
+                indentUnit: 2,
+                lineWrapping: true,
+                // OPTIMIZATION FOR MOBILE
+                inputStyle: 'contenteditable', // Enables native selection menu (Cut/Copy/Paste)
+                spellcheck: false,
+                autocorrect: false,
+                autocapitalize: false
+            });
+
+            // FIXED: Instant Persistence Logic
+            editor.on("change", () => {
+                if (currentFileId && fileSystem[currentFileId]) {
+                    if (isTextFile(fileSystem[currentFileId].name)) {
+                        const content = editor.getValue();
+                        fileSystem[currentFileId].content = content;
+                        updateStatusBar("Unsaved");
+                        
+                        // Debounce save to DB (for performance), but update memory instantly
+                        clearTimeout(saveTimeout);
+                        saveTimeout = setTimeout(async () => {
+                            if (settings.autoSave) {
+                                await dbSaveFile(fileSystem[currentFileId]);
+                                updateStatusBar("Saved");
+                            }
+                        }, 1000); // 1 second auto-save
+
+                        debouncedPreview();
+                    }
+                }
+            });
+
+            editor.on("cursorActivity", () => {
+                const pos = editor.getCursor();
+                document.getElementById("status-pos").innerText = `Ln ${pos.line + 1}, Col ${pos.ch + 1}`;
+            });
+
+            await loadAppData();
+            initResizers();
+            initAutoHide();
+        };
+
+        // Capture Global Errors from Window
+        window.onerror = function(msg, url, line, col, error) {
+            logToConsole(`System Error: ${msg}`, 'error');
+            return false;
+        };
+
+        async function loadAppData() {
+            const savedSettings = await dbLoadConfig('settings');
+            if (savedSettings) { settings = savedSettings; applySettings(); }
+            const savedTabs = await dbLoadConfig('tabs');
+            if (savedTabs) openTabs = savedTabs;
+
+            const files = await dbLoadAllFiles();
+            if (files && files.length > 0) {
+                fileSystem = {};
+                files.forEach(f => fileSystem[f.id] = f);
+                renderFileTree();
+                restoreTabs();
+            } else {
+                loadTemplate('basic');
+            }
+        }
+
+        function restoreTabs() {
+            if (openTabs.length > 0) {
+                renderTabs();
+                const last = openTabs[openTabs.length - 1];
+                if (fileSystem[last]) openFile(last);
+            }
+        }
+
+        // ==========================================
+        // FILE SYSTEM LOGIC
+        // ==========================================
+        function generateId() { return 'node_' + Math.random().toString(36).substr(2, 9); }
+
+        async function createFile(name, type, parentId = 'root', content = '') {
+            const id = generateId();
+            const fileObj = { id, name, type, parentId, content, mimeType: getMimeType(name) };
+            fileSystem[id] = fileObj;
+            renderFileTree();
+            await dbSaveFile(fileObj);
+            return id;
+        }
+
+        async function createFolder(name, parentId = 'root') {
+            const id = generateId();
+            const folderObj = { id, name, type: 'folder', parentId, children: [] };
+            fileSystem[id] = folderObj;
+            renderFileTree();
+            await dbSaveFile(folderObj);
+            return id;
+        }
+
+        async function deleteNode(id) {
+            trashBin = { ...fileSystem[id] };
+            
+            const toDelete = [id];
+            let changed = true;
+            while(changed) {
+                changed = false;
+                for(let key in fileSystem) {
+                    if(!toDelete.includes(key) && toDelete.includes(fileSystem[key].parentId)) {
+                        toDelete.push(key);
+                        changed = true;
+                    }
+                }
+            }
+
+            for (const targetId of toDelete) {
+                if (openTabs.includes(targetId)) closeTab(targetId, true);
+                delete fileSystem[targetId];
+                await dbDeleteFile(targetId);
+            }
+            
+            renderFileTree();
+            showToast(`Deleted ${trashBin.name}`, "UNDO", () => restoreNode(trashBin));
+        }
+
+        async function restoreNode(node) {
+            if(!node) return;
+            fileSystem[node.id] = node;
+            await dbSaveFile(node);
+            renderFileTree();
+            showToast("Restored " + node.name);
+        }
+
+        async function renameNode(id, newName) {
+            if (fileSystem[id]) {
+                fileSystem[id].name = newName;
+                if(fileSystem[id].type === 'file') fileSystem[id].mimeType = getMimeType(newName);
+                await dbSaveFile(fileSystem[id]);
+                renderFileTree();
+                renderTabs();
+            }
+        }
+
+        // ==========================================
+        // IMPORT SYSTEM
+        // ==========================================
+        function openImportModal() { document.getElementById('import-modal').style.display = 'flex'; }
+        
+        function triggerImport(type) {
+            closeModal('import-modal');
+            if (type === 'files') document.getElementById('import-files-input').click();
+            if (type === 'folder') document.getElementById('import-folder-input').click();
+        }
+
+        async function processFileImport(input) {
+            const files = input.files;
+            if (!files.length) return;
+
+            showToast("Importing...", null, null);
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const path = file.webkitRelativePath || file.name;
+                const parts = path.split('/');
+                const fileName = parts.pop();
+                
+                let currentParent = 'root'; 
+                
+                if (path.includes('/') && parts.length > 0) {
+                    for (const folderName of parts) {
+                        let existing = Object.values(fileSystem).find(f => f.type === 'folder' && f.parentId === currentParent && f.name === folderName);
+                        if (!existing) {
+                            currentParent = await createFolder(folderName, currentParent);
+                        } else {
+                            currentParent = existing.id;
+                        }
+                    }
+                } else if (ctxParentId && ctxParentId !== 'root' && input.id === 'import-files-input') {
+                    currentParent = ctxParentId;
+                }
+
+                let content;
+                // Treat almost everything as text to allow code editing for Python etc.
+                if (isTextFile(fileName) || fileName.endsWith('.py') || fileName.endsWith('.c') || fileName.endsWith('.java')) {
+                    content = await readFileAsText(file);
+                } else {
+                    content = file; // Store Blob
+                }
+
+                await createFile(fileName, 'file', currentParent, content);
+            }
+            
+            showToast("Import Complete");
+            input.value = ''; 
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.readAsText(file);
+            });
+        }
+
+        function isTextFile(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            return ['html', 'css', 'js', 'json', 'txt', 'xml', 'md', 'svg', 'py', 'php'].includes(ext);
+        }
+
+        function getMimeType(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            const map = {
+                'html': 'text/html', 'css': 'text/css', 'js': 'text/javascript',
+                'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'gif': 'image/gif', 'svg': 'image/svg+xml',
+                'mp3': 'audio/mpeg', 'wav': 'audio/wav', 'mp4': 'video/mp4'
+            };
+            return map[ext] || 'text/plain';
+        }
+
+        // ==========================================
+        // UI RENDERING
+        // ==========================================
+        function renderFileTree() {
+            const container = document.getElementById('file-tree');
+            container.innerHTML = '';
+            if (settings.hideBadges) container.classList.add('hide-badges');
+            else container.classList.remove('hide-badges');
+
+            const items = Object.values(fileSystem).filter(f => f.parentId === 'root');
+            items.sort((a,b) => {
+                if (a.type === b.type) return a.name.localeCompare(b.name);
+                return a.type === 'folder' ? -1 : 1;
+            });
+
+            items.forEach(item => container.appendChild(createTreeItemDOM(item, 0)));
+        }
+
+        function createTreeItemDOM(item, level) {
+            const div = document.createElement('div');
+            div.className = `tree-item ${currentFileId === item.id ? 'active' : ''}`;
+            div.style.paddingLeft = `${(level * 15) + 10}px`;
+            
+            let iconClass = 'fa-file';
+            let color = '#ccc';
+            let typeLabel = '';
+            
+            if (item.type === 'folder') {
+                iconClass = 'fa-folder';
+                color = 'var(--folder-color)';
+            } else {
+                const ext = item.name.split('.').pop().toLowerCase();
+                if (['html'].includes(ext)) { iconClass = 'fa-brands fa-html5'; color = 'var(--html-color)'; typeLabel = 'HTML'; }
+                else if (['css'].includes(ext)) { iconClass = 'fa-brands fa-css3'; color = 'var(--css-color)'; typeLabel = 'CSS'; }
+                else if (['js'].includes(ext)) { iconClass = 'fa-brands fa-js'; color = 'var(--js-color)'; typeLabel = 'JS'; }
+                else if (['py'].includes(ext)) { iconClass = 'fa-brands fa-python'; color = '#3776ab'; typeLabel = 'PY'; }
+                else if (['png','jpg','jpeg','gif','svg'].includes(ext)) { iconClass = 'fa-solid fa-image'; color = 'var(--asset-color)'; typeLabel = 'IMG'; }
+                else if (['mp3','wav'].includes(ext)) { iconClass = 'fa-solid fa-music'; color = 'var(--asset-color)'; typeLabel = 'AUD'; }
+                else if (['mp4'].includes(ext)) { iconClass = 'fa-solid fa-film'; color = 'var(--asset-color)'; typeLabel = 'VID'; }
+            }
+
+            div.innerHTML = `
+                <div class="tree-item-content">
+                    <i class="${iconClass}" style="color:${color}"></i> 
+                    <span>${item.name}</span>
+                </div>
+                ${item.type === 'file' ? `<span class="file-badge">${typeLabel}</span>` : ''}
+            `;
+            
+            // Standard Click
+            div.onclick = () => { if (item.type === 'file') openFile(item.id); };
+            
+            // Context Menu (Right Click)
+            div.oncontextmenu = (e) => { 
+                e.preventDefault(); 
+                e.stopPropagation();
+                showContextMenu(e, item.id); 
+            };
+
+            // FIXED: Mobile Long Press Logic
+            let pressTimer;
+            div.addEventListener('touchstart', (e) => {
+                pressTimer = setTimeout(() => {
+                    showContextMenu(e.touches[0], item.id);
+                }, 600); // 600ms long press
+            });
+            div.addEventListener('touchend', () => clearTimeout(pressTimer));
+            div.addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+            const wrapper = document.createElement('div');
+            wrapper.appendChild(div);
+
+            if (item.type === 'folder') {
+                const children = Object.values(fileSystem).filter(f => f.parentId === item.id);
+                children.sort((a,b) => {
+                    if (a.type === b.type) return a.name.localeCompare(b.name);
+                    return a.type === 'folder' ? -1 : 1;
+                });
+                children.forEach(child => wrapper.appendChild(createTreeItemDOM(child, level + 1)));
+            }
+            return wrapper;
+        }
+
+        function showContextMenu(e, id) {
+            ctxTargetId = id;
+            ctxParentId = (fileSystem[id].type === 'folder') ? id : fileSystem[id].parentId;
+            
+            const menu = document.getElementById('ctx-menu');
+            let x = e.pageX;
+            let y = e.pageY;
+            // Boundary checks
+            if (x + 180 > window.innerWidth) x = window.innerWidth - 180;
+            if (y + 200 > window.innerHeight) y = window.innerHeight - 200;
+            
+            menu.style.left = x + 'px';
+            menu.style.top = y + 'px';
+            menu.classList.remove('d-none');
+        }
+
+        // ==========================================
+        // EDITOR & PREVIEW LOGIC
+        // ==========================================
+        function openFile(id) {
+            if (!fileSystem[id]) return;
+            if (!openTabs.includes(id)) openTabs.push(id);
+            switchToTab(id);
+            renderTabs();
+            renderFileTree();
+        }
+
+        function switchToTab(id) {
+            currentFileId = id;
+            const file = fileSystem[id];
+            
+            // Handle Binary Files
+            if (typeof file.content !== 'string' && !isTextFile(file.name)) {
+                document.querySelector('.CodeMirror').style.display = 'none';
+                document.getElementById('binary-preview').style.display = 'flex';
+                document.getElementById('status-mode').innerText = 'BINARY';
+                renderTabs();
+                updateStatusBar("Read Only");
+                return;
+            } else {
+                document.querySelector('.CodeMirror').style.display = 'block';
+                document.getElementById('binary-preview').style.display = 'none';
+            }
+
+            let mode = 'htmlmixed';
+            let label = 'HTML';
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'css') { mode = 'css'; label = 'CSS'; }
+            if (ext === 'js') { mode = 'javascript'; label = 'JS'; }
+            if (ext === 'py') { mode = 'python'; label = 'PY'; }
+            
+            editor.setOption('mode', mode);
+            editor.setValue(file.content || "");
+            editor.clearHistory();
+            
+            // Clear search marks when switching
+            if(activeSearchMarks) {
+                 activeSearchMarks.forEach(m => m.clear());
+                 activeSearchMarks = [];
+            }
+
+            document.getElementById('status-mode').innerText = label;
+            renderTabs();
+            updateStatusBar("Ready");
+        }
+
+        function closeTab(id) {
+            const idx = openTabs.indexOf(id);
+            if (idx > -1) {
+                openTabs.splice(idx, 1);
+                if (currentFileId === id) {
+                    if (openTabs.length > 0) switchToTab(openTabs[openTabs.length - 1]);
+                    else {
+                        currentFileId = null;
+                        editor.setValue("");
+                        document.getElementById('status-mode').innerText = "";
+                        document.querySelector('.CodeMirror').style.display = 'block';
+                        document.getElementById('binary-preview').style.display = 'none';
+                    }
+                }
+                renderTabs();
+            }
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('tabs-bar');
+            container.innerHTML = '';
+            openTabs.forEach(id => {
+                if (!fileSystem[id]) return;
+                const tab = document.createElement('div');
+                tab.className = `tab ${currentFileId === id ? 'active' : ''}`;
+                tab.innerHTML = `<div><i class="fa-solid fa-file" style="font-size:10px; margin-right:6px"></i>${fileSystem[id].name}</div><i class="fa-solid fa-times tab-close"></i>`;
+                tab.onclick = (e) => { if (!e.target.classList.contains('tab-close')) openFile(id); };
+                tab.querySelector('.tab-close').onclick = (e) => { e.stopPropagation(); closeTab(id); };
+                container.appendChild(tab);
+            });
+        }
+
+        // ==========================================
+        // PREVIEW ENGINE & ERROR LOGGING
+        // ==========================================
+        function logToConsole(msg, type = 'log') {
+            const c = document.getElementById('console-output');
+            const d = document.createElement('div');
+            d.className = `log-entry log-${type}`;
+            d.innerText = `> ${msg}`;
+            c.appendChild(d);
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function runPreview() {
+            // Revoke old URLs
+            activeObjectUrls.forEach(url => URL.revokeObjectURL(url));
+            activeObjectUrls = [];
+
+            let htmlFile = Object.values(fileSystem).find(f => f.name === 'index.html' && f.parentId === 'root');
+            
+            if (!htmlFile && currentFileId && fileSystem[currentFileId]) {
+                const current = fileSystem[currentFileId];
+                if (current.name.endsWith('.html')) htmlFile = current;
+            }
+
+            if (!htmlFile) {
+                htmlFile = Object.values(fileSystem).find(f => f.name.endsWith('.html'));
+            }
+
+            if (!htmlFile) {
+                document.getElementById('preview-frame').srcdoc = "<html><body style='color:#666; font-family:sans-serif; text-align:center; padding-top:20px;'><h3>No HTML file found!</h3><p>Please create or open an HTML file.</p></body></html>";
+                return;
+            }
+
+            let html = htmlFile.content;
+
+            const resolvePath = (pathString) => {
+                const parts = pathString.split('/');
+                let targetFile = null;
+                if (!pathString.includes('/')) {
+                    targetFile = Object.values(fileSystem).find(f => f.name === pathString);
+                } else {
+                    targetFile = Object.values(fileSystem).find(f => f.name === parts[parts.length-1]);
+                }
+                return targetFile;
+            };
+
+            // CSS Injection
+            html = html.replace(/<link[^>]+rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/g, (match, href) => {
+                const file = resolvePath(href);
+                if (file) return `<style>${file.content}</style>`;
+                return match;
+            });
+            
+            // JS Injection
+             html = html.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/g, (match, src) => {
+                const file = resolvePath(src);
+                if (file) return `<script>${file.content}<\/script>`;
+                return match;
+            });
+
+            // Asset Injection
+            html = html.replace(/(?:src|href|url\()=["']?([^"'\)]+)["'\)]?/g, (match, path) => {
+                if (path.startsWith('http') || path.startsWith('//') || path.startsWith('data:') || path.startsWith('blob:')) return match;
+                
+                const file = resolvePath(path);
+                if (file) {
+                    let blobUrl;
+                    if (typeof file.content === 'string') {
+                        blobUrl = URL.createObjectURL(new Blob([file.content], { type: file.mimeType }));
+                    } else {
+                        blobUrl = URL.createObjectURL(file.content);
+                    }
+                    activeObjectUrls.push(blobUrl);
+                    
+                    if(match.startsWith('url(')) return `url('${blobUrl}')`;
+                    if(match.startsWith('src=')) return `src="${blobUrl}"`;
+                    if(match.startsWith('href=')) return `href="${blobUrl}"`;
+                    return blobUrl;
+                }
+                return match;
+            });
+
+            // Error Catching Shim
+            const consoleShim = `
+            <script>
+                (function(){
+                    window.onerror = function(msg, url, line, col, error) {
+                        window.parent.postMessage({type:'console', method:'error', args:[msg + " (Line " + line + ")"]}, '*');
+                        return false;
+                    };
+                    window.addEventListener('unhandledrejection', function(e) {
+                         window.parent.postMessage({type:'console', method:'error', args:['Unhandled Promise: ' + e.reason]}, '*');
+                    });
+                    const o=console.log,e=console.error,w=console.warn;
+                    function s(m,a){try{window.parent.postMessage({type:'console',method:m,args:a.map(x=>String(x))},'*')}catch(e){}}
+                    console.log=(...a)=>{o.apply(console,a);s('log',a)};
+                    console.error=(...a)=>{e.apply(console,a);s('error',a)};
+                    console.warn=(...a)=>{w.apply(console,a);s('warn',a)};
+                })();
+            <\/script>`;
+            html = html.replace('<head>', `<head>${consoleShim}`);
+
+            document.getElementById('preview-frame').srcdoc = html;
+            if (document.getElementById('fullscreen-overlay').style.display === 'flex') {
+                document.getElementById('fs-frame').srcdoc = html;
+            }
+        }
+
+        // Listen for console messages from iframe
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'console') {
+                logToConsole(e.data.args.join(' '), e.data.method);
+            }
+        });
+
+        let previewTimeout;
+        function debouncedPreview() { clearTimeout(previewTimeout); previewTimeout = setTimeout(runPreview, 1000); }
+        let saveTimeout;
+
+        async function saveCurrentFile() {
+            if (currentFileId && fileSystem[currentFileId] && isTextFile(fileSystem[currentFileId].name)) {
+                const content = editor.getValue();
+                fileSystem[currentFileId].content = content;
+                // Force immediate save
+                await dbSaveFile(fileSystem[currentFileId]);
+                updateStatusBar("Saved");
+                showToast("File Saved Immediately");
+                runPreview();
+            } else {
+                showToast("Nothing to save");
+            }
+        }
+
+        async function saveStorage() {
+            await dbSaveConfig('settings', settings);
+            await dbSaveConfig('tabs', openTabs);
+        }
+
+        // ==========================================
+        // FIND & REPLACE LOGIC (UPDATED)
+        // ==========================================
+        function openFindReplace() {
+            document.getElementById('find-replace-modal').style.display = 'flex';
+            document.getElementById('fr-find-text').focus();
+        }
+
+        function performSearch() {
+            const query = document.getElementById('fr-find-text').value;
+            // Immediate Close as requested
+            closeModal('find-replace-modal');
+
+            // Clear previous highlights
+            activeSearchMarks.forEach(mark => mark.clear());
+            activeSearchMarks = [];
+
+            if (!query) return;
+
+            // Search logic (Case Insensitive)
+            // Using searchCursor to find all occurrences
+            const cursor = editor.getSearchCursor(query, null, { caseFold: true });
+            let found = false;
+            
+            while (cursor.findNext()) {
+                found = true;
+                // Highlight RED (using new CSS class)
+                const mark = editor.markText(cursor.from(), cursor.to(), { className: "search-highlight-red" });
+                activeSearchMarks.push(mark);
+            }
+
+            if (!found) {
+                // Show "Text not found" in Status Bar (existing error/status box)
+                updateStatusBar("Text not found");
+                // Optional: reset status after a delay
+                setTimeout(() => { if(document.getElementById('status-save').innerText === "Text not found") updateStatusBar("Ready"); }, 2000);
+            }
+        }
+
+        function performReplace() {
+            const query = document.getElementById('fr-find-text').value;
+            const replacement = document.getElementById('fr-replace-text').value;
+            
+            // Immediate Close as requested
+            closeModal('find-replace-modal');
+            
+            if (!query) return;
+
+            const content = editor.getValue();
+            // Create Case Insensitive Regex for Replace All
+            // Escape special regex chars from query
+            const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(escapedQuery, "gi");
+
+            // Check if matches exist first
+            if (!regex.test(content)) {
+                updateStatusBar("Text not found");
+                setTimeout(() => { if(document.getElementById('status-save').innerText === "Text not found") updateStatusBar("Ready"); }, 2000);
+                return;
+            }
+
+            // Perform Replace
+            const newContent = content.replace(regex, replacement);
+            editor.setValue(newContent);
+            
+            // Clear highlights if any
+            activeSearchMarks.forEach(mark => mark.clear());
+            activeSearchMarks = [];
+
+            // Show "Success Replace" (Green, Center, 1 sec)
+            showSuccessOverlay("Success Replace");
+        }
+
+        function showSuccessOverlay(text) {
+            const overlay = document.getElementById('success-overlay');
+            const originalContent = overlay.innerHTML;
+            
+            // Set text and Green Color
+            overlay.innerHTML = `<span style="color: #00ff00; font-weight: bold; font-family: sans-serif; font-size: 24px;">${text}</span>`;
+            overlay.style.display = 'block';
+            
+            // Hide after 1 second
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                overlay.innerHTML = originalContent; // Restore icon for export logic
+            }, 1000);
+        }
+
+        // ==========================================
+        // EXPORT LOGIC
+        // ==========================================
+        function exportProjectZip() {
+            const zip = new JSZip();
+            
+            const buildPath = (id) => {
+                let path = "";
+                let curr = fileSystem[id];
+                while(curr && curr.parentId !== 'root') {
+                    const parent = fileSystem[curr.parentId];
+                    if(parent) {
+                        path = parent.name + "/" + path;
+                        curr = parent;
+                    } else break;
+                }
+                return path;
+            };
+
+            Object.values(fileSystem).forEach(file => {
+                if (file.type === 'file') {
+                    const folderPath = buildPath(file.id);
+                    zip.file(folderPath + file.name, file.content);
+                }
+            });
+
+            // Logic for auto-increment name
+            let count = localStorage.getItem('webStudioZipCount');
+            if (!count) count = 0;
+            else count = parseInt(count);
+
+            let fileName = count === 0 ? "PcCodeStudio.zip" : `PcCodeStudio${count}.zip`;
+            localStorage.setItem('webStudioZipCount', count + 1);
+
+            // Direct save without prompt
+            zip.generateAsync({type:"blob"}).then(c => saveAs(c, fileName));
+        }
+
+        async function exportAsSingleHTML() {
+            let htmlFile = Object.values(fileSystem).find(f => f.name === 'index.html' && f.parentId === 'root');
+            if(!htmlFile) return;
+
+            let html = htmlFile.content;
+
+            const resolvePath = (pathString) => {
+                const parts = pathString.split('/');
+                let targetFile = null;
+                if (!pathString.includes('/')) {
+                    targetFile = Object.values(fileSystem).find(f => f.name === pathString);
+                } else {
+                    targetFile = Object.values(fileSystem).find(f => f.name === parts[parts.length-1]);
+                }
+                return targetFile;
+            };
+
+            // Merge CSS
+            html = html.replace(/<link[^>]+rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/g, (match, href) => {
+                const file = resolvePath(href);
+                return file ? `<style>${file.content}</style>` : match;
+            });
+            
+            // Merge JS
+            html = html.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/g, (match, src) => {
+                const file = resolvePath(src);
+                return file ? `<script>${file.content}<\/script>` : match;
+            });
+
+            const blob = new Blob([html], {type: "text/html"});
+            
+            // Artificial delay
+            await new Promise(r => setTimeout(r, 1500));
+            
+            // Show custom success indicator
+            const overlay = document.getElementById('success-overlay');
+            overlay.style.display = 'block';
+            setTimeout(() => { overlay.style.display = 'none'; }, 1000);
+            
+            saveAs(blob, "index_merged.html");
+        }
+
+        function downloadNode(id) {
+            const file = fileSystem[id];
+            if (!file || file.type === 'folder') return;
+            
+            let blob;
+            if (typeof file.content === 'string') {
+                blob = new Blob([file.content], { type: file.mimeType });
+            } else {
+                blob = file.content; // Already a blob or file object
+            }
+            saveAs(blob, file.name);
+        }
+
+        // ==========================================
+        // HELPERS & UI
+        // ==========================================
+        function updateStatusBar(msg) {
+            const el = document.getElementById('status-save');
+            el.innerText = msg;
+            
+            if (msg === 'Text not found') {
+                el.style.color = '#ff6b68'; // Error color
+            } else {
+                el.style.color = msg === 'Saved' ? '#fff' : '#ffcc00';
+            }
+        }
+        function showToast(msg, actionText, actionCallback) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.innerHTML = `<span>${msg}</span>${actionText ? `<span class="toast-undo">${actionText}</span>` : ''}`;
+            if (actionText && actionCallback) t.querySelector('.toast-undo').onclick = () => { actionCallback(); c.removeChild(t); };
+            c.appendChild(t);
+            setTimeout(() => { if(t.parentNode) c.removeChild(t); }, 4000);
+        }
+
+        function ctxAction(action) {
+            document.getElementById('ctx-menu').classList.add('d-none');
+            if (action === 'delete') showConfirmModal("Delete item?", () => deleteNode(ctxTargetId));
+            if (action === 'rename') showInputModal("Rename:", (val) => renameNode(ctxTargetId, val));
+            if (action === 'newfile') showInputModal("New File:", async (val) => await createFile(val, 'file', ctxParentId, ''));
+            if (action === 'newfolder') showInputModal("New Folder:", async (val) => await createFolder(val, ctxParentId));
+            if (action === 'download') downloadNode(ctxTargetId);
+        }
+
+        function createNewFilePrompt() { showInputModal("New File Name:", async (val) => await createFile(val, 'file', 'root', '')); }
+        function createNewFolderPrompt() { showInputModal("New Folder Name:", async (val) => await createFolder(val, 'root')); }
+        
+        function openSettings() { document.getElementById('settings-modal').style.display = 'flex'; }
+        function openTemplateModal() { document.getElementById('template-modal').style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        function showInputModal(title, callback) {
+            document.getElementById('input-title').innerText = title;
+            document.getElementById('input-value').value = '';
+            document.getElementById('input-modal').style.display = 'flex';
+            document.getElementById('input-value').focus();
+            inputCallback = callback;
+        }
+        function submitInput() {
+            const val = document.getElementById('input-value').value;
+            if (val && inputCallback) { inputCallback(val); closeModal('input-modal'); }
+        }
+        
+        function showConfirmModal(msg, cb) {
+            document.getElementById('confirm-msg').innerText = msg;
+            document.getElementById('confirm-modal').style.display = 'flex';
+            confirmCallback = cb;
+        }
+        document.getElementById('confirm-btn-ok').onclick = () => { if(confirmCallback) confirmCallback(); closeModal('confirm-modal'); };
+        
+        document.addEventListener('click', () => document.getElementById('ctx-menu').classList.add('d-none'));
+
+        function applySettings() {
+            document.body.setAttribute('data-theme', settings.theme);
+            if (editor) editor.setOption('theme', settings.theme === 'dark' ? 'dracula' : 'eclipse');
+            document.documentElement.style.setProperty('--font-size-editor', settings.fontSize + 'px');
+            document.body.style.zoom = settings.zoom;
+            const sbContainer = document.getElementById('sidebar-container');
+            if(settings.autoHideSidebar) sbContainer.classList.add('sidebar-autohide');
+            else sbContainer.classList.remove('sidebar-autohide');
+            renderFileTree();
+            
+            document.getElementById('setting-theme').value = settings.theme;
+            document.getElementById('setting-font-size').value = settings.fontSize;
+            document.getElementById('setting-zoom').value = settings.zoom;
+            document.getElementById('setting-autosave').checked = settings.autoSave;
+            document.getElementById('setting-autohide').checked = settings.autoHideSidebar;
+            document.getElementById('setting-hidebadges').checked = settings.hideBadges;
+        }
+        document.getElementById('setting-theme').onchange = updateSettingsObj;
+        document.getElementById('setting-font-size').onchange = updateSettingsObj;
+        document.getElementById('setting-zoom').onchange = updateSettingsObj;
+        document.getElementById('setting-autosave').onchange = updateSettingsObj;
+        document.getElementById('setting-autohide').onchange = updateSettingsObj;
+        document.getElementById('setting-hidebadges').onchange = updateSettingsObj;
+
+        function updateSettingsObj() {
+            settings.theme = document.getElementById('setting-theme').value;
+            settings.fontSize = document.getElementById('setting-font-size').value;
+            settings.zoom = document.getElementById('setting-zoom').value;
+            settings.autoSave = document.getElementById('setting-autosave').checked;
+            settings.autoHideSidebar = document.getElementById('setting-autohide').checked;
+            settings.hideBadges = document.getElementById('setting-hidebadges').checked;
+            applySettings();
+            saveStorage();
+        }
+
+        function loadTemplate(type) {
+            showConfirmModal("Overwrite current project?", async () => {
+                fileSystem = {}; openTabs = []; currentFileId = null;
+                // Clear DB
+                const db = await dbPromise;
+                const tx = db.transaction(STORE_FILES, "readwrite");
+                tx.objectStore(STORE_FILES).clear();
+                
+                if (type === 'basic') {
+                    await createFile('index.html', 'file', 'root', `<!DOCTYPE html>\n<html>\n<head>\n<title>App</title>\n<link rel="stylesheet" href="style.css">\n</head>\n<body>\n<h1>Hello</h1>\n<button onclick="test()">Test</button>\n<script src="script.js"><\/script>\n</body>\n</html>`);
+                    await createFile('style.css', 'file', 'root', `body{padding:20px; font-family:sans-serif;} h1{color:#007acc}`);
+                    await createFile('script.js', 'file', 'root', `function test(){alert('Hello');}`);
+                }
+                closeModal('template-modal');
+                const index = Object.values(fileSystem).find(f => f.name === 'index.html');
+                if (index) openFile(index.id);
+                runPreview();
+            });
+        }
+        
+        function clearConsole() { document.getElementById('console-output').innerHTML = ''; }
+        
+        function setPreviewMode(mode) {
+            const f = document.getElementById('preview-pane');
+            f.style.maxWidth = (mode === 'mobile') ? '375px' : 'none';
+        }
+        function openFullscreenPreview() {
+            document.getElementById('fullscreen-overlay').style.display = 'flex';
+            runPreview();
+        }
+        function closeFullscreenPreview() { document.getElementById('fullscreen-overlay').style.display = 'none'; }
+        
+        function initResizers() {
+            const r1 = document.getElementById('resizer-1'); const sb = document.getElementById('sidebar');
+            r1.addEventListener('mousedown', (e) => { e.preventDefault(); document.addEventListener('mousemove', rs); document.addEventListener('mouseup', srs); });
+            function rs(e) { sb.style.width = e.pageX + 'px'; }
+            function srs() { document.removeEventListener('mousemove', rs); document.removeEventListener('mouseup', srs); }
+            
+            const rc = document.getElementById('resizer-console'); const cp = document.getElementById('console-pane');
+            rc.addEventListener('mousedown', (e) => { e.preventDefault(); document.addEventListener('mousemove', rcF); document.addEventListener('mouseup', srcF); });
+            function rcF(e) { cp.style.height = (window.innerHeight - e.pageY - 22) + 'px'; }
+            function srcF() { document.removeEventListener('mousemove', rcF); document.removeEventListener('mouseup', srcF); }
+        }
+        
+        function initAutoHide() {
+            const t = document.getElementById('sidebar-trigger'); const sbc = document.getElementById('sidebar-container');
+            t.addEventListener('mouseenter', () => { if(settings.autoHideSidebar) sbc.classList.add('active'); });
+            sbc.addEventListener('mouseleave', () => { if(settings.autoHideSidebar) sbc.classList.remove('active'); });
+        }
+    </script>
+</body>
+</html>
